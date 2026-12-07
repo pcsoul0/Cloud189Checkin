@@ -12,7 +12,6 @@ jobs:
     permissions:
       contents: read
     env:
-      TY_ACCOUNTS: ${{ secrets.TY_ACCOUNTS }}
       PUSH_PLUS_TOKEN: ${{ secrets.PUSH_PLUS_TOKEN }}
     steps:
       - name: 🔌 Check out code
@@ -28,6 +27,19 @@ jobs:
         if: vars.debug == '1'
         run: |
           echo "CLOUD189_VERBOSE=1" >> $GITHUB_ENV
+
+      - name: 🧹 Sanitize TY_ACCOUNTS
+        env:
+          TY_ACCOUNTS_RAW: ${{ secrets.TY_ACCOUNTS }}
+        run: |
+          python3 - <<'PY'
+          import os
+          v = os.environ.get('TY_ACCOUNTS_RAW', '').strip()
+          if len(v) >= 2 and v[0] in ("'", '"') and v[-1] == v[0]:
+              v = v[1:-1]
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as f:
+              f.write('TY_ACCOUNTS<<__ACCOUNTS_EOF__\n' + v + '\n__ACCOUNTS_EOF__\n')
+          PY
 
       - name: 📹 Restore cached Cookie
         id: cache-cookie-restore
